@@ -249,7 +249,11 @@ func client_tests() -> void:
 	check("client: disconnected game is signed out", not r.ok and r.error == "signed_out")
 	check("client: and forgets the player", client2.player == null)
 
+	r = await client.access_token()
+	check("client: the access token for your server is the current one", r.ok and r.value == "at1")
 	await client.sign_out()
+	r = await client.access_token()
+	check("client: no access token once signed out", not r.ok and r.error == "signed_out")
 	check("client: sign out revokes and forgets", client.player == null and store.read("player:c1") == "" and fake.calls.has("POST /api/auth/oauth2/revoke"))
 
 	# Buying on desktop: the checkout opens in the browser, then it asks until the game is owned.
@@ -318,6 +322,10 @@ func addon_tests() -> void:
 	root.add_child(node)
 	var r: Dictionary = await node.sign_in()
 	check("addon: asks for init first", not r.ok and r.error == "not_initialized")
+	r = await node.access_token()
+	check("addon: access_token asks for init first too", not r.ok and r.error == "not_initialized")
+	var web_methods = load("res://addons/gamavas_pass/web/web_backend.gd").get_script_method_list().map(func(m): return m.name)
+	check("addon: the web backend has access_token", web_methods.has("access_token"))
 	node.init("c-test", {"analytics": false})
 	check("addon: init picks the desktop client", node._backend != null and node.player == null)
 	node.queue_free()

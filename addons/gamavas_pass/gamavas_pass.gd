@@ -129,6 +129,15 @@ func purchase() -> Dictionary:
 	return await _backend.purchase()
 
 
+## The player's access token, refreshed when needed. value: the token. Send it to your own server,
+## which asks Gamavas who it belongs to (@gamavas/pass-server's verifyPlayer) instead of trusting a
+## player ID from the game. Fails with signed_out when no one is signed in.
+func access_token() -> Dictionary:
+	if not _usable():
+		return _not_ready()
+	return await _backend.access_token()
+
+
 ## Stops a desktop purchase() that is waiting; it returns false.
 func cancel_purchase() -> void:
 	if _backend != null:

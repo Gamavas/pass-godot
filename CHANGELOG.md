@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 (2026-12-01)
+
+- `GamavasPass.access_token()`: the player's access token (refreshed when needed; `signed_out` when no one is) for your own server to verify with `@gamavas/pass-server`.
+
 ## 0.1.0 (2026-12-01)
 
 First release.

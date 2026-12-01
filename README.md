@@ -107,6 +107,10 @@ GamavasPass.init("YOUR_CLIENT_ID", {
 })
 ```
 
+## Your server
+
+If your game has a server, get the player's access token with `var r = await GamavasPass.access_token()` (`r.value` is the token; `signed_out` when no one is). Send it to your own server, which asks Gamavas who it belongs to with `@gamavas/pass-server`'s `verifyPlayer`. Never trust a player ID your game sends.
+
 ## License
 
 MIT. See [LICENSE.md](LICENSE.md).

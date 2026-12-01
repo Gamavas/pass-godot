@@ -27,7 +27,7 @@ const BRIDGE_JS := """
     };
     events.forEach(function (t) { document.addEventListener(t, once, true); });
   };
-  var METHODS = { signIn: 1, signOut: 1, unlock: 1, achievements: 1, progress: 1, owns: 1, purchase: 1 };
+  var METHODS = { signIn: 1, signOut: 1, unlock: 1, achievements: 1, progress: 1, owns: 1, purchase: 1, getAccessToken: 1 };
   var GESTURE = { signIn: 1, purchase: 1 };
   GP.init = function (clientId, issuer, analytics, test, reply, changed) {
     GP.reply = reply;
@@ -182,6 +182,14 @@ func purchase() -> Dictionary:
 	var r := await _request("purchase")
 	if r.ok:
 		r.value = bool(r.value)
+	return r
+
+
+## Same result as the desktop client: the token, or signed_out.
+func access_token() -> Dictionary:
+	var r := await _request("getAccessToken")
+	if r.ok and not (r.value is String and r.value != ""):
+		return Result.failure("signed_out", "Sign the player in first.")
 	return r
 
 
