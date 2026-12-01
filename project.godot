@@ -1,0 +1,16 @@
+; The addon's development project: tests, and a place to try it. Only addons/gamavas_pass ships.
+
+config_version=5
+
+[application]
+
+config/name="Gamavas Pass for Godot"
+config/features=PackedStringArray("4.2")
+
+[autoload]
+
+GamavasPass="*res://addons/gamavas_pass/gamavas_pass.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gamavas_pass/plugin.cfg")
