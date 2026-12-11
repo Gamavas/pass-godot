@@ -1,5 +1,5 @@
 extends RefCounted
-## Gamavas Pass over HTTP: OAuth tokens and the Pass API. Plain GDScript; `transport` does the
+## Gamavas Passport over HTTP: OAuth tokens and the Passport API. Plain GDScript; `transport` does the
 ## request, so tests can answer for Gamavas:
 ##   func(method: int, url: String, headers: PackedStringArray, body: String) -> { status: int, body: String }
 ## (status 0 means the request never got an answer).
@@ -8,7 +8,7 @@ const Result := preload("result.gd")
 const Urls := preload("urls.gd")
 const Pkce := preload("pkce.gd")
 
-const API_ERRORS := {400: "bad_request", 401: "signed_out", 403: "forbidden", 404: "not_found", 429: "rate_limited"}
+const API_ERRORS := {400: "bad_request", 401: "signed_out", 403: "forbidden", 404: "not_found", 409: "conflict", 429: "rate_limited"}
 
 var issuer: String
 var client_id: String
@@ -26,9 +26,14 @@ func _init(p_client_id: String, p_issuer: String, p_transport: Callable, p_test:
 	test = p_test
 
 
-## The page where a player buys the game (card or purchased coins; a test purchase in test mode).
+## The page where a player buys the game with Gams (a test purchase in test mode).
 func checkout_url() -> String:
 	return Urls.site(issuer) + "/pass/checkout?client_id=" + client_id.uri_encode() + ("&mode=test" if test else "")
+
+
+## The page where a player buys one of the game's items: Gamavas shows it and asks them to confirm.
+func item_checkout_url(key: String, quantity: int) -> String:
+	return Urls.site(issuer) + "/pass/checkout?client_id=" + client_id.uri_encode() + "&item=" + key.uri_encode() + "&quantity=%d" % quantity + ("&mode=test" if test else "")
 
 
 func exchange_code(code: String, verifier: String, redirect_uri: String) -> Dictionary:
@@ -110,6 +115,23 @@ func owns(access_token: String) -> Dictionary:
 	if not r.ok:
 		return r
 	return Result.success(bool(r.value.get("owned", false)))
+
+
+## The game's items, with what the player holds. In test mode, the test inventory.
+func items(access_token: String) -> Dictionary:
+	var r := await _api(HTTPClient.METHOD_GET, "/items?mode=test" if test else "/items", access_token)
+	if not r.ok:
+		return r
+	return Result.success(Result.items_from(r.value.get("items", [])))
+
+
+## Uses up some of a consumable the player holds. value: how many are left.
+func consume(access_token: String, key: String, quantity: int) -> Dictionary:
+	var path := "/items/" + key.uri_encode() + "/consume" + ("?mode=test" if test else "")
+	var r := await _api(HTTPClient.METHOD_POST, path, access_token, {"quantity": quantity})
+	if not r.ok:
+		return r
+	return Result.success(int(r.value.get("quantity", 0)))
 
 
 ## Play time for the developer's analytics. value: the session ID to send next time.

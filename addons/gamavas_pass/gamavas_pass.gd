@@ -34,7 +34,7 @@ var _heartbeat: Timer
 ## Options (all optional):
 ##   issuer: Gamavas's address. Change only for testing against staging.
 ##   analytics: send play time for your app's analytics while a signed-in player plays (default true). Never earns XP.
-##   test: test mode. owns() and purchase() use free test purchases, for you and your testers only. Turn it off before you ship.
+##   test: test mode. owns(), purchase() and the item calls use free test purchases, for you and your testers only. Turn it off before you ship.
 ##   loopback_path: desktop, the path on http://127.0.0.1/ that sign-in returns to (default "/").
 func init(client_id: String, options: Dictionary = {}) -> void:
 	if _backend != null or _unsupported != "":
@@ -46,7 +46,7 @@ func init(client_id: String, options: Dictionary = {}) -> void:
 		var WebBackend = load(get_script().resource_path.get_base_dir() + "/web/web_backend.gd")
 		_backend = WebBackend.new(client_id, issuer, analytics, test)
 	elif OS.has_feature("android") or OS.has_feature("ios"):
-		_unsupported = "Gamavas Pass for Godot doesn't support Android and iOS yet."
+		_unsupported = "Gamavas Passport for Godot doesn't support Android and iOS yet."
 		return
 	else:
 		var api = PassApi.new(client_id, issuer, _http, test)
@@ -120,13 +120,47 @@ func owns() -> Dictionary:
 	return await _backend.owns()
 
 
-## Opens Gamavas's checkout (card or purchased coins). value: true once the player owns the game.
+## Opens Gamavas's checkout (paid with Gams). value: true once the player owns the game.
 ## Web: a popup, so call it from a click. Desktop: the browser; it checks every few seconds until
 ## the game is owned, for up to 15 minutes, or until cancel_purchase().
 func purchase() -> Dictionary:
 	if not _usable():
 		return _not_ready()
 	return await _backend.purchase()
+
+
+## Your game's items on sale, plus any the player still holds. value: an Array of
+## { key, name, description, iconUrl, priceGams, kind, onSale, quantity, owned }
+func items() -> Dictionary:
+	if not _usable():
+		return _not_ready()
+	return await _backend.items()
+
+
+## Whether the player holds the item with this key. value: bool
+func owns_item(key: String) -> Dictionary:
+	var r := await items()
+	if r.ok:
+		r.value = Result.quantity_of(r.value, key) > 0
+	return r
+
+
+## Opens Gamavas's checkout for one of your items: Gamavas shows the price and asks the player to
+## confirm. value: true once they have it (or `quantity` more of a consumable). Web: a popup, so call
+## it from a click. Desktop: the browser; it checks until then, for up to 15 minutes, or until
+## cancel_purchase().
+func buy(key: String, quantity: int = 1) -> Dictionary:
+	if not _usable():
+		return _not_ready()
+	return await _backend.buy(key, quantity)
+
+
+## Uses up some of a consumable the player holds. value: how many are left. Fails with conflict if
+## they don't have that many.
+func consume(key: String, quantity: int = 1) -> Dictionary:
+	if not _usable():
+		return _not_ready()
+	return await _backend.consume(key, quantity)
 
 
 ## The player's access token, refreshed when needed. value: the token. Send it to your own server,

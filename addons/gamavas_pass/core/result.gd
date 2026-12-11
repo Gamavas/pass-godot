@@ -1,8 +1,8 @@
 extends RefCounted
-## Every Gamavas Pass call returns a result Dictionary instead of throwing:
+## Every Gamavas Passport call returns a result Dictionary instead of throwing:
 ##   { ok = true,  value = <the answer>, error = "",     message = "" }
 ##   { ok = false, value = null,         error = "code", message = "what happened" }
-## Error codes: signed_out, cancelled, timeout, network, browser, forbidden, rate_limited, unsupported,
+## Error codes: signed_out, cancelled, timeout, network, browser, forbidden, conflict, rate_limited, unsupported,
 ## or one from Gamavas's sign-in (access_denied, …).
 
 
@@ -47,6 +47,24 @@ static func achievements_from(list) -> Array:
 		for item in list:
 			out.append(with_ints(item, ["xp"]))
 	return out
+
+
+## Items: Array of { key, name, description, iconUrl, priceGams, kind, onSale, quantity, owned }.
+static func items_from(list) -> Array:
+	var out: Array = []
+	if list is Array:
+		for item in list:
+			out.append(with_ints(item, ["priceGams", "quantity"]))
+	return out
+
+
+## How many of `key` the player holds in an items list (0 if none).
+static func quantity_of(list, key: String) -> int:
+	if list is Array:
+		for item in list:
+			if item is Dictionary and item.get("key") == key:
+				return int(item.get("quantity", 0))
+	return 0
 
 
 static func unlock_from(data) -> Variant:

@@ -12,7 +12,7 @@ static func site(issuer: String) -> String:
 	return trimmed
 
 
-## The Gamavas Pass API next to the issuer: …/api/auth → …/api/pass/v1.
+## The Gamavas Passport API next to the issuer: …/api/auth → …/api/pass/v1.
 static func api_base(issuer: String) -> String:
 	return site(issuer) + "/api/pass/v1"
 

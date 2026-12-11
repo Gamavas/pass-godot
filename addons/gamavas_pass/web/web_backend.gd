@@ -27,8 +27,8 @@ const BRIDGE_JS := """
     };
     events.forEach(function (t) { document.addEventListener(t, once, true); });
   };
-  var METHODS = { signIn: 1, signOut: 1, unlock: 1, achievements: 1, progress: 1, owns: 1, purchase: 1, getAccessToken: 1 };
-  var GESTURE = { signIn: 1, purchase: 1 };
+  var METHODS = { signIn: 1, signOut: 1, unlock: 1, achievements: 1, progress: 1, owns: 1, purchase: 1, getAccessToken: 1, items: 1, buy: 1, consume: 1 };
+  var GESTURE = { signIn: 1, purchase: 1, buy: 1 };
   GP.init = function (clientId, issuer, analytics, test, reply, changed) {
     GP.reply = reply;
     GP.changed = changed;
@@ -182,6 +182,27 @@ func purchase() -> Dictionary:
 	var r := await _request("purchase")
 	if r.ok:
 		r.value = bool(r.value)
+	return r
+
+
+func items() -> Dictionary:
+	var r := await _request("items")
+	if r.ok:
+		r.value = Result.items_from(r.value)
+	return r
+
+
+func buy(key: String, quantity: int = 1) -> Dictionary:
+	var r := await _request("buy", [key, {"quantity": quantity}])
+	if r.ok:
+		r.value = bool(r.value)
+	return r
+
+
+func consume(key: String, quantity: int = 1) -> Dictionary:
+	var r := await _request("consume", [key, quantity])
+	if r.ok:
+		r.value = int(r.value)
 	return r
 
 

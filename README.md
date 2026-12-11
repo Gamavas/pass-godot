@@ -1,4 +1,4 @@
-# Gamavas Pass for Godot
+# Gamavas Passport for Godot
 
 Sign in with Gamavas for Godot games: player accounts, achievements and XP that carry across games, and selling your game.
 
@@ -10,11 +10,11 @@ Godot 4.2 or later. Pure GDScript, no native libraries.
 
 ## Install
 
-Copy `addons/gamavas_pass` from this repository into your project's `addons/` folder (or install **Gamavas Pass** from the Asset Library). Then turn it on in **Project → Project Settings → Plugins**. That adds the `GamavasPass` autoload.
+Copy `addons/gamavas_pass` from this repository into your project's `addons/` folder (or install **Gamavas Passport** from the Asset Library). Then turn it on in **Project → Project Settings → Plugins**. That adds the `GamavasPass` autoload.
 
 ## 1. Connect your game
 
-At [developer.gamavas.fun](https://developer.gamavas.fun), connect your game listing. You get a client ID. It's public, so it's fine to put in your game. Under **Where sign-in returns**, add:
+At [creators.gamavas.fun](https://creators.gamavas.fun), connect your game listing. You get a client ID. It's public, so it's fine to put in your game. Under **Where sign-in returns**, add:
 
 - **Web**: the exact page your game runs on, e.g. `https://your-game.example/`.
 - **Desktop**: `http://127.0.0.1/` (any port works, as the standard for desktop apps allows).
@@ -54,7 +54,7 @@ Or use the **GamavasSignInButton** node (Add Child Node → GamavasSignInButton)
 
 ## 3. Achievements and XP
 
-Add achievements to your app in the developer portal, then:
+Add achievements to your app in Gamavas Creators, then:
 
 ```gdscript
 var r = await GamavasPass.unlock("first-win")   # web: shows "Achievement unlocked"
@@ -69,7 +69,7 @@ Achievements marked **server** in the portal can only be unlocked from your serv
 
 ## 4. Paid games
 
-Set a price on your app's **Store** page in the developer portal, then:
+Set a price on your app's **Store** page in Gamavas Creators, then:
 
 ```gdscript
 var owned = await GamavasPass.owns()
@@ -80,7 +80,25 @@ if owned.ok and not owned.value:
 start_game()
 ```
 
-Players pay by card or with purchased Gamavas coins, and you get 90% of the price. On desktop, `purchase()` checks every few seconds until the game is owned (up to 15 minutes). Call `GamavasPass.cancel_purchase()` if the player goes back.
+Players pay with Gams, and you get 90% of the price. On desktop, `purchase()` checks every few seconds until the game is owned (up to 15 minutes). Call `GamavasPass.cancel_purchase()` if the player goes back.
+
+## 5. Items
+
+Sell items inside your game for Gams: skins, upgrades, potions. Define them on your app's **Items** page in [Gamavas Creators](https://creators.gamavas.fun). Gamavas shows the price and asks the player to confirm, so your game never takes Gams itself. You keep 90%.
+
+```gdscript
+var owned = await GamavasPass.owns_item("gold-sword")
+if owned.ok and not owned.value:
+    var bought = await GamavasPass.buy("gold-sword")   # from a click: a popup on the web
+    if bought.ok and bought.value:
+        equip("gold-sword")
+
+await GamavasPass.buy("potion", 5)                     # consumables stack
+var left = await GamavasPass.consume("potion")         # left.value: how many are left
+var items = await GamavasPass.items()                  # items.value: every item, with quantities
+```
+
+**Permanent** items are owned once; **consumable** ones stack (up to 99 per purchase) and your game uses them up. In test mode, items are free for you and your testers, in a separate test inventory. See [Selling items](https://docs.gamavas.fun/pass/items).
 
 ## Web export: add the script
 

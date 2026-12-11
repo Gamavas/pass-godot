@@ -1,5 +1,5 @@
 extends SceneTree
-## Tests for the Gamavas Pass Godot addon, run headless (no window, no network):
+## Tests for the Gamavas Passport Godot addon, run headless (no window, no network):
 ##   godot --headless --path sdks/godot --script res://tests/run_tests.gd
 ## Exits with 1 if anything fails.
 
@@ -164,6 +164,11 @@ class FakeGamavas:
 	var entitlement_checks := 0
 	## The game counts as owned after this many entitlement checks.
 	var owned_after := 1000000
+	var item_checks := 0
+	## Potions held; the sword counts as bought after this many item checks.
+	var potions := 3
+	var sword_after := 1000000
+	var last_body := ""
 
 	func id_token(for_nonce: String) -> String:
 		var claims := JSON.stringify({"iss": "https://g.example/api/auth", "aud": "c1", "nonce": for_nonce})
@@ -191,6 +196,20 @@ class FakeGamavas:
 			return {"status": 200, "body": "{\"id\":\"u1\",\"xp\":30,\"level\":1,\"title\":\"Rookie\",\"toNextLevel\":20}"}
 		if path.ends_with("/sessions/beat"):
 			return {"status": 200, "body": "{\"sessionId\":\"s1\"}"}
+		if path.ends_with("/items/potion/consume"):
+			last_body = body
+			var n := int(JSON.parse_string(body).get("quantity", 1))
+			if n > potions:
+				return {"status": 409, "body": "{\"error\":\"The player doesn't have that many.\"}"}
+			potions -= n
+			return {"status": 200, "body": JSON.stringify({"key": "potion", "quantity": potions})}
+		if path.ends_with("/items"):
+			item_checks += 1
+			var sword := 1 if item_checks > sword_after else 0
+			return {"status": 200, "body": JSON.stringify({"livemode": true, "items": [
+				{"key": "gold-sword", "name": "Gold sword", "description": "", "iconUrl": null, "priceGams": 500, "kind": "permanent", "onSale": true, "quantity": sword, "owned": sword > 0},
+				{"key": "potion", "name": "Potion", "description": "Heals", "iconUrl": null, "priceGams": 50, "kind": "consumable", "onSale": true, "quantity": potions, "owned": potions > 0},
+			]})}
 		if path.ends_with("/entitlement"):
 			entitlement_checks += 1
 			return {"status": 200, "body": "{\"owned\":%s,\"free\":false,\"priceCents\":499}" % ("true" if entitlement_checks > owned_after else "false")}
@@ -288,6 +307,21 @@ func client_tests() -> void:
 	client5.cancel_purchase()
 	r = await buying.wait()
 	check("purchase: false when the game cancels", r.ok and r.value == false)
+
+	# Items: the inventory, using up consumables, and buying through Gamavas's checkout.
+	var fake_items := FakeGamavas.new()
+	fake_items.sword_after = 2
+	var client_items = new_client(fake_items, null, remembering_browser(opened))
+	await client_items.finish("code", "v", "http://127.0.0.1:1/", "n1")
+	client_items.purchase_poll = 0.05
+	r = await client_items.items()
+	check("items: the inventory", r.ok and r.value.size() == 2 and r.value[1].key == "potion" and r.value[1].quantity == 3 and r.value[0].priceGams == 500 and r.value[1].quantity is int)
+	r = await client_items.consume("potion", 2)
+	check("items: consume returns what's left", r.ok and r.value == 1 and "\"quantity\":2" in fake_items.last_body)
+	r = await client_items.consume("potion", 5)
+	check("items: using more than they hold is a conflict", not r.ok and r.error == "conflict")
+	r = await client_items.buy("gold-sword")
+	check("items: buying opens the item checkout and returns true once held", r.ok and r.value == true and opened.url == "https://g.example/pass/checkout?client_id=c1&item=gold-sword&quantity=1")
 
 	# The full desktop flow, with a fake browser that follows the authorize URL to the loopback.
 	var fake3 := FakeGamavas.new()
